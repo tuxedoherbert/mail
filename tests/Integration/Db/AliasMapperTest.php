@@ -86,6 +86,34 @@ final class AliasMapperTest extends TestCase {
 		);
 	}
 
+	public function testFindByAliasIsScopedToAccount(): void {
+		$otherAccount = $this->insertAccount('other-user');
+		$account = $this->insertAccount('alias-owner');
+		foreach ([$otherAccount, $account] as $entry) {
+			$alias = new Alias();
+			$alias->setAccountId($entry->getId());
+			$alias->setAlias('shared-alias@marvel.com');
+			$this->mapper->insert($alias);
+		}
+
+		$result = $this->mapper->findByAliasForAccount('shared-alias@marvel.com', $account->getId());
+
+		self::assertSame($account->getId(), $result->getAccountId());
+	}
+
+	public function testFindByAliasOfAnotherAccount(): void {
+		$account = $this->insertAccount('alias-owner');
+		$otherAccount = $this->insertAccount('alias-owner');
+		$alias = new Alias();
+		$alias->setAccountId($account->getId());
+		$alias->setAlias('private-alias@marvel.com');
+		$this->mapper->insert($alias);
+
+		$this->expectException(DoesNotExistException::class);
+
+		$this->mapper->findByAliasForAccount('private-alias@marvel.com', $otherAccount->getId());
+	}
+
 	public function testCountByAccountId(): void {
 		$account = $this->insertAccount();
 

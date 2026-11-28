@@ -11,11 +11,14 @@ namespace OCA\Mail\Tests\Unit\Provider;
 
 use ChristophWurst\Nextcloud\Testing\TestCase;
 use OCA\Mail\Account;
+use OCA\Mail\Db\Alias;
 use OCA\Mail\Db\MailAccount;
 use OCA\Mail\Exception\ClientException;
 use OCA\Mail\Provider\MailProvider;
 use OCA\Mail\Provider\MailService;
 use OCA\Mail\Service\AccountService;
+use OCA\Mail\Service\AliasesService;
+use OCP\AppFramework\Db\DoesNotExistException;
 use OCP\IL10N;
 use OCP\Mail\Provider\Address as MailAddress;
 use PHPUnit\Framework\MockObject\MockObject;
@@ -27,6 +30,7 @@ final class MailProviderTest extends TestCase {
 
 	private ContainerInterface&MockObject $containerInterface;
 	private AccountService&MockObject $accountService;
+	private AliasesService&MockObject $aliasesService;
 	private LoggerInterface $logger;
 	private IL10N&MockObject $l10n;
 
@@ -35,6 +39,7 @@ final class MailProviderTest extends TestCase {
 
 		$this->containerInterface = $this->createMock(ContainerInterface::class);
 		$this->accountService = $this->createMock(AccountService::class);
+		$this->aliasesService = $this->createMock(AliasesService::class);
 		$this->logger = new NullLogger();
 		$this->l10n = $this->createMock(IL10N::class);
 
@@ -43,7 +48,7 @@ final class MailProviderTest extends TestCase {
 	public function testId(): void {
 
 		// construct mail provider
-		$mailProvider = new MailProvider($this->containerInterface, $this->accountService, $this->logger, $this->l10n);
+		$mailProvider = new MailProvider($this->containerInterface, $this->accountService, $this->logger, $this->l10n, $this->aliasesService);
 		// test set by constructor
 		$this->assertEquals('mail-application', $mailProvider->id());
 
@@ -54,7 +59,7 @@ final class MailProviderTest extends TestCase {
 		// define l10n return
 		$this->l10n->expects(self::once())->method('t')->willReturn('Mail Application');
 		// construct mail provider
-		$mailProvider = new MailProvider($this->containerInterface, $this->accountService, $this->logger, $this->l10n);
+		$mailProvider = new MailProvider($this->containerInterface, $this->accountService, $this->logger, $this->l10n, $this->aliasesService);
 		// test set by constructor
 		$this->assertEquals('Mail Application', $mailProvider->label());
 
@@ -85,7 +90,7 @@ final class MailProviderTest extends TestCase {
 				]
 			);
 		// construct mail provider
-		$mailProvider = new MailProvider($this->containerInterface, $this->accountService, $this->logger, $this->l10n);
+		$mailProvider = new MailProvider($this->containerInterface, $this->accountService, $this->logger, $this->l10n, $this->aliasesService);
 		// test result with no services found
 		$this->assertFalse($mailProvider->hasServices('user0'));
 		// test result with services found
@@ -126,7 +131,7 @@ final class MailProviderTest extends TestCase {
 				]
 			);
 		// construct mail provider
-		$mailProvider = new MailProvider($this->containerInterface, $this->accountService, $this->logger, $this->l10n);
+		$mailProvider = new MailProvider($this->containerInterface, $this->accountService, $this->logger, $this->l10n, $this->aliasesService);
 		// test result with no services found
 		$this->assertEquals([], $mailProvider->listServices('user0'));
 		// test result with services found
@@ -167,7 +172,7 @@ final class MailProviderTest extends TestCase {
 				}
 			);
 		// construct mail provider
-		$mailProvider = new MailProvider($this->containerInterface, $this->accountService, $this->logger, $this->l10n);
+		$mailProvider = new MailProvider($this->containerInterface, $this->accountService, $this->logger, $this->l10n, $this->aliasesService);
 		// test result with no services found
 		$this->assertEquals(null, $mailProvider->findServiceById('user0', '100'));
 		// test result with services found
@@ -208,12 +213,82 @@ final class MailProviderTest extends TestCase {
 				]
 			);
 		// construct mail provider
-		$mailProvider = new MailProvider($this->containerInterface, $this->accountService, $this->logger, $this->l10n);
+		$mailProvider = new MailProvider($this->containerInterface, $this->accountService, $this->logger, $this->l10n, $this->aliasesService);
+
 		// test result with no services found
 		$this->assertEquals(null, $mailProvider->findServiceByAddress('user0', 'user0@testing.com'));
 		// test result with services found
 		$this->assertEquals($mailService, $mailProvider->findServiceByAddress('user1', 'user1@testing.com'));
 
+	}
+
+	public function testFindServiceByAlias(): void {
+		$account = new Account(new MailAccount([
+			'accountId' => 100,
+			'accountName' => 'User One',
+			'emailAddress' => 'user1@testing.com',
+		]));
+		$alias = new Alias();
+		$alias->setAccountId(100);
+		$alias->setAlias('alias@testing.com');
+		$this->accountService->expects(self::once())->method('findByUserIdAndAddress')
+			->with('user1', 'alias@testing.com')->willReturn([]);
+		$otherAccount = new Account(new MailAccount([
+			'accountId' => 200,
+			'accountName' => 'Other account',
+			'emailAddress' => 'other@testing.com',
+		]));
+		$this->accountService->expects(self::once())->method('findByUserId')
+			->with('user1')->willReturn([$otherAccount, $account]);
+		$this->aliasesService->expects(self::exactly(2))->method('findByAliasForAccount')
+			->with('alias@testing.com', self::anything())
+			->willReturnCallback(static fn (string $address, int $accountId): Alias => match ($accountId) {
+				100 => $alias,
+				default => throw new DoesNotExistException('Alias not found'),
+			});
+		$provider = new MailProvider($this->containerInterface, $this->accountService, $this->logger, $this->l10n, $this->aliasesService);
+
+		$service = $provider->findServiceByAddress('user1', 'alias@testing.com');
+
+		self::assertNotNull($service);
+		self::assertSame('100', $service->id());
+		self::assertSame('user1@testing.com', $service->getPrimaryAddress()->getAddress());
+	}
+
+	public function testPrimaryAddressTakesPrecedenceOverAlias(): void {
+		$account = new Account(new MailAccount([
+			'accountId' => 100,
+			'accountName' => 'User One',
+			'emailAddress' => 'user1@testing.com',
+		]));
+		$this->accountService->method('findByUserIdAndAddress')->willReturn([$account]);
+		$this->aliasesService->expects(self::never())->method('findByAliasForAccount');
+		$this->accountService->expects(self::never())->method('findByUserId');
+		$provider = new MailProvider($this->containerInterface, $this->accountService, $this->logger, $this->l10n, $this->aliasesService);
+
+		$service = $provider->findServiceByAddress('user1', 'user1@testing.com');
+
+		self::assertNotNull($service);
+		self::assertSame('100', $service->id());
+	}
+
+	public function testFindServiceByUnknownAlias(): void {
+		$account = new Account(new MailAccount([
+			'accountId' => 100,
+			'accountName' => 'User One',
+			'emailAddress' => 'user1@testing.com',
+		]));
+		$this->accountService->method('findByUserIdAndAddress')->willReturn([]);
+		$this->accountService->expects(self::once())->method('findByUserId')
+			->with('user1')->willReturn([$account]);
+		$this->aliasesService->expects(self::once())->method('findByAliasForAccount')
+			->with('unknown@testing.com', 100)
+			->willThrowException(new DoesNotExistException('Alias not found'));
+		$provider = new MailProvider($this->containerInterface, $this->accountService, $this->logger, $this->l10n, $this->aliasesService);
+
+		$service = $provider->findServiceByAddress('user1', 'unknown@testing.com');
+
+		self::assertNull($service);
 	}
 
 }

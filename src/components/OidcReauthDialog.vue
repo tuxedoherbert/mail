@@ -112,7 +112,7 @@ export default {
 				// The server already cleared the flag when it stored the new tokens.
 				// Patch the one account instead of refetching the list: re-adding
 				// accounts that are already loaded appends duplicate ids to it.
-				this.mainStore.patchAccountMutation({ account, data: { oauthNeedsReauth: false } })
+				this.mainStore.patchAccountMutation({ account, data: { oauthNeedsReauth: false, error: false, errorReason: undefined } })
 
 				// Nothing could be synced while the grant was dead, so the mailbox list
 				// is empty until it is pulled again. The account is reconnected either

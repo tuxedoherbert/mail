@@ -33,14 +33,16 @@
 					<IconAlertTriangle
 						:size="18"
 						:title="t('mail', 'This account cannot connect')" />
-					<span @click="showAccountSettings(group.account.id, 'mail-server')">
+					<span>
 						{{ t('mail', 'Connection failed. Please verify your information and try again') }}
 						<NcButton
+							v-if="hasServerSettings(group.account)"
 							:aria-label="accountFixLabel(group.account)"
-							variant="tertiary">{{ accountFixLabel(group.account) }}</NcButton>
+							variant="tertiary"
+							@click="showAccountSettings(group.account.id, 'mail-server')">{{ accountFixLabel(group.account) }}</NcButton>
 					</span>
 				</div>
-				<template v-else-if="!isDisabled(group.account) && !group.account.folded">
+				<template v-if="!isDisabled(group.account) && !group.account.folded">
 					<template v-for="item in group.mailboxes" :key="item.databaseId">
 						<NavigationMailbox
 							v-show="
@@ -200,16 +202,31 @@ export default {
 
 	methods: {
 		/**
-		 * A broken OAuth account has no password to change — it has to be reconnected
-		 * at the identity provider instead.
+		 * A new password doesn't help if the mail server can't be reached. A broken OAuth
+		 * account has no password to change — it has to be reconnected at the identity
+		 * provider instead.
 		 *
 		 * @param {object} account the account the error belongs to
 		 * @return {string}
 		 */
 		accountFixLabel(account) {
+			if (['CONNECTION_ERROR', 'OTHER'].includes(account.errorReason)) {
+				return t('mail', 'Account settings')
+			}
 			return account.authMethod === 'xoauth2'
 				? t('mail', 'Reconnect to Mailbox')
 				: t('mail', 'Change password')
+		},
+
+		/**
+		 * The server settings of provisioned, delegated and JMAP accounts can't be changed
+		 * in the account settings.
+		 *
+		 * @param {object} account
+		 * @return {boolean}
+		 */
+		hasServerSettings(account) {
+			return !account.provisioningId && !account.isDelegated && account.protocol !== 'jmap'
 		},
 
 		onCloseAccountSettings() {

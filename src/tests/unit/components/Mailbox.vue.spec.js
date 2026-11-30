@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: AGPL-3.0-or-later
  */
 
-import { shallowMount } from '@vue/test-utils'
+import { flushPromises, shallowMount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import Mailbox from '../../../components/Mailbox.vue'
 import MailboxLockedError from '../../../errors/MailboxLockedError.js'
@@ -31,10 +31,10 @@ describe('Mailbox', () => {
 		vi.restoreAllMocks()
 	})
 
-	function mountMailbox() {
+	function mountMailbox(account = { id: 4 }) {
 		return shallowMount(Mailbox, {
 			props: {
-				account: { id: 4 },
+				account,
 				mailbox: { databaseId: 22, accountId: 4 },
 				bus: { on: vi.fn(), off: vi.fn() },
 				searchQuery: 'is:pi-other',
@@ -52,6 +52,45 @@ describe('Mailbox', () => {
 		view.unmount()
 
 		expect(bus.off.mock.calls).toEqual(bus.on.mock.calls)
+	})
+
+	it.each([
+		[undefined, 1],
+		[true, 0],
+	])('prefetches the other folders only if the account can connect (error: %s)', async (error, calls) => {
+		const account = { id: 4, error, mailboxes: [22] }
+		store.accountsUnmapped = { 4: account }
+		store.hasFetchedInitialEnvelopes = false
+		store.fetchEnvelopes = vi.fn().mockResolvedValue([])
+		store.syncEnvelopes.mockResolvedValue([])
+		store.getRecursiveMailboxIterator = vi.fn().mockReturnValue([])
+		const view = mountMailbox(account)
+		await flushPromises()
+
+		expect(store.getRecursiveMailboxIterator).toHaveBeenCalledTimes(calls)
+		expect(store.hasFetchedInitialEnvelopes).toBe(calls === 1)
+		view.unmount()
+	})
+
+	it.each([
+		[undefined, 1],
+		[true, 0],
+	])('prefetches the other folders of the unified account only if every account can connect (error: %s)', async (error, calls) => {
+		store.hasFetchedInitialEnvelopes = false
+		store.fetchEnvelopes = vi.fn().mockResolvedValue([])
+		store.syncEnvelopes.mockResolvedValue([])
+		store.getRecursiveMailboxIterator = vi.fn().mockReturnValue([])
+		store.accountsUnmapped = {
+			1: { id: 1, error, mailboxes: [5] },
+			4: { id: 4, mailboxes: [6] },
+			7: { id: 7, error: true, mailboxes: [] },
+		}
+		store.accountList = [1, 4, 7]
+		const view = mountMailbox({ id: 'unified', isUnified: true })
+		await flushPromises()
+
+		expect(store.getRecursiveMailboxIterator).toHaveBeenCalledTimes(calls)
+		view.unmount()
 	})
 
 	it('initializes an uncached folder and then loads its messages', async () => {

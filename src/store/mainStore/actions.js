@@ -31,6 +31,7 @@ import {
 	tap,
 	where,
 } from 'ramda'
+import CouldNotConnectError from '../../errors/CouldNotConnectError.js'
 import MailboxLockedError from '../../errors/MailboxLockedError.js'
 import { matchError } from '../../errors/match.js'
 import SyncIncompleteError from '../../errors/SyncIncompleteError.js'
@@ -267,10 +268,12 @@ export default function mainStoreActions() {
 		},
 		async syncMailboxesForAccount(account) {
 			logger.debug(`Fetching mailboxes for account ${account.id},  …`, { account })
-			account.mailboxes = await fetchAllMailboxes(account.id, true)
-			const mailboxes = sortMailboxes(account.mailboxes || [], account)
-			account.mailboxes = []
-			addMailboxesToState(this.mailboxes, account, mailboxes)
+			const fetched = await fetchAllMailboxes(account.id, true)
+			// The account object may have been replaced while the folders were fetched
+			const current = this.accountsUnmapped[account.id]
+			const mailboxes = sortMailboxes(fetched || [], current)
+			current.mailboxes = []
+			addMailboxesToState(this.mailboxes, current, mailboxes)
 		},
 		async finishAccountSetup({ account }) {
 			logger.debug(`Fetching mailboxes for account ${account.id},  …`, { account })
@@ -286,7 +289,7 @@ export default function mainStoreActions() {
 			return handleHttpAuthErrors(async () => {
 				const account = await updateAccount(config)
 				logger.debug('account updated', { account })
-				this.editAccountMutation({ ...account, error: false })
+				this.editAccountMutation({ ...account, error: false, errorReason: undefined })
 				await this.syncMailboxesForAccount(this.accountsUnmapped[account.id])
 				return account
 			})
@@ -985,12 +988,21 @@ export default function mainStoreActions() {
 					}))
 				}
 
+				const setAccountError = (error, errorReason) => {
+					const account = this.getAccount(mailbox.accountId)
+					if (!!account.error !== error || account.errorReason !== errorReason) {
+						this.patchAccountMutation({ account, data: { error, errorReason } })
+					}
+				}
+
 				const ids = this.getEnvelopes(mailboxId, query).map((env) => env.databaseId)
 				const lastTimestamp = this.getPreference('sort-order') === 'newest' ? null : this.getEnvelopes(mailboxId, query)[0]?.dateInt
 				logger.debug(`mailbox sync of ${mailboxId} (${query}) has ${ids.length} known IDs. ${lastTimestamp} is the last known message timestamp`, { mailbox })
 				return syncEnvelopesExternal(mailbox.accountId, mailboxId, ids, lastTimestamp, query, init, this.getPreference('sort-order'))
 					.then((syncData) => {
 						logger.debug(`mailbox ${mailboxId} (${query}) synchronized, ${syncData.newMessages.length} new, ${syncData.changedMessages.length} changed and ${syncData.vanishedMessages.length} vanished messages`)
+
+						setAccountError(false, undefined)
 
 						const unifiedMailbox = this.getUnifiedMailbox(mailbox.specialRole)
 
@@ -1034,6 +1046,15 @@ export default function mainStoreActions() {
 									query,
 									init,
 								})
+							},
+							[CouldNotConnectError.getName()]: (error) => {
+								logger.info(`Sync failed because account ${mailbox.accountId} cannot connect`, { error })
+								setAccountError(true, error.reason)
+
+								if (init) {
+									throw error
+								}
+								return []
 							},
 							[MailboxLockedError.getName()]: (error) => {
 								if (init) {

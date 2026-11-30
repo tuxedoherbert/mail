@@ -212,9 +212,14 @@ export default {
 			return
 		}
 
+		const { databaseId } = this.mailbox
+		const { searchQuery } = this
 		await this.loadEnvelopes()
-		logger.debug(`syncing folder ${this.mailbox.databaseId} (${this.searchQuery}) after mount`)
-		await this.sync(false)
+		const isLoadCurrent = !this.error && this.mailbox.databaseId === databaseId && this.searchQuery === searchQuery
+		if (isLoadCurrent) {
+			logger.debug(`syncing folder ${this.mailbox.databaseId} (${this.searchQuery}) after mount`)
+			await this.sync(false)
+		}
 
 		if (!isInitialMount) {
 			return

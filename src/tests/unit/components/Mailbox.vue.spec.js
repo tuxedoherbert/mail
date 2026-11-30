@@ -124,5 +124,57 @@ describe('Mailbox', () => {
 			expect(store.getRecursiveMailboxIterator).toHaveBeenCalledWith(4)
 			expect(store.setHasFetchedInitialEnvelopesMutation).toHaveBeenCalledWith(true)
 		})
+
+		it('does not sync when the load fails', async () => {
+			const error = new Error('server error')
+			store.hasFetchedInitialEnvelopes = true
+			store.getEnvelopes = vi.fn().mockReturnValue([])
+			store.fetchEnvelopes = vi.fn().mockRejectedValue(error)
+
+			const view = mountMailbox()
+			await flushPromises()
+
+			expect(view.vm.error).toBe(error)
+			expect(store.syncEnvelopes).not.toHaveBeenCalled()
+		})
+
+		it('does not sync the previous folder when the folder changes during the load', async () => {
+			let resolveLoad
+			store.hasFetchedInitialEnvelopes = true
+			store.getEnvelopes = vi.fn().mockReturnValue([])
+			store.fetchEnvelopes = vi.fn()
+				.mockReturnValueOnce(new Promise((resolve) => {
+					resolveLoad = resolve
+				}))
+				.mockResolvedValue([])
+
+			const view = mountMailbox()
+			await view.setProps({ mailbox: { databaseId: 23, accountId: 4 } })
+			resolveLoad([])
+			await flushPromises()
+
+			expect(store.syncEnvelopes).not.toHaveBeenCalledWith({ mailboxId: 22, query: 'is:pi-other', init: false })
+			expect(store.syncEnvelopes).toHaveBeenCalledTimes(1)
+			expect(store.syncEnvelopes).toHaveBeenCalledWith({ mailboxId: 23, query: 'is:pi-other', init: false })
+		})
+
+		it('does not sync the previous search when the search changes during the load', async () => {
+			let resolveLoad
+			store.hasFetchedInitialEnvelopes = true
+			store.getEnvelopes = vi.fn().mockReturnValue([])
+			store.fetchEnvelopes = vi.fn()
+				.mockReturnValueOnce(new Promise((resolve) => {
+					resolveLoad = resolve
+				}))
+				.mockResolvedValue([])
+
+			const view = mountMailbox()
+			await view.setProps({ searchQuery: 'is:pi-important' })
+			resolveLoad([])
+			await flushPromises()
+
+			expect(store.fetchEnvelopes).toHaveBeenCalledWith({ mailboxId: 22, query: 'is:pi-important', limit: 20 })
+			expect(store.syncEnvelopes).not.toHaveBeenCalled()
+		})
 	})
 })

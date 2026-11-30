@@ -144,6 +144,7 @@ export default {
 			endReached: false,
 			syncedMailboxes: new Set(),
 			skipListTransition: false,
+			isUnmounted: false,
 		}
 	},
 
@@ -215,7 +216,7 @@ export default {
 		const { databaseId } = this.mailbox
 		const { searchQuery } = this
 		await this.loadEnvelopes()
-		const isLoadCurrent = !this.error && this.mailbox.databaseId === databaseId && this.searchQuery === searchQuery
+		const isLoadCurrent = !this.isUnmounted && !this.error && this.mailbox.databaseId === databaseId && this.searchQuery === searchQuery
 		if (isLoadCurrent) {
 			logger.debug(`syncing folder ${this.mailbox.databaseId} (${this.searchQuery}) after mount`)
 			await this.sync(false)
@@ -231,6 +232,7 @@ export default {
 	},
 
 	unmounted() {
+		this.isUnmounted = true
 		this.bus.off('load-more', this.onScroll)
 		this.bus.off('delete', this.onDelete)
 		this.bus.off('archive', this.onArchive)

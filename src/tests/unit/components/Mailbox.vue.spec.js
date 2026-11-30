@@ -176,5 +176,22 @@ describe('Mailbox', () => {
 			expect(store.fetchEnvelopes).toHaveBeenCalledWith({ mailboxId: 22, query: 'is:pi-important', limit: 20 })
 			expect(store.syncEnvelopes).not.toHaveBeenCalled()
 		})
+
+		it('does not sync when the section is unmounted during the load', async () => {
+			let resolveLoad
+			store.hasFetchedInitialEnvelopes = true
+			store.getEnvelopes = vi.fn().mockReturnValue([])
+			store.fetchEnvelopes = vi.fn().mockReturnValueOnce(new Promise((resolve) => {
+				resolveLoad = resolve
+			}))
+
+			const view = mountMailbox()
+			view.unmount()
+			resolveLoad([])
+			await flushPromises()
+
+			expect(store.fetchEnvelopes).toHaveBeenCalledWith({ mailboxId: 22, query: 'is:pi-other', limit: 20 })
+			expect(store.syncEnvelopes).not.toHaveBeenCalled()
+		})
 	})
 })

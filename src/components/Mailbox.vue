@@ -147,7 +147,7 @@ export default {
 			endReached: false,
 			syncedMailboxes: new Set(),
 			skipListTransition: false,
-			isUnmounted: false,
+			loadId: 0,
 		}
 	},
 
@@ -211,23 +211,16 @@ export default {
 	},
 
 	async mounted() {
-		const isInitialMount = !this.mainStore.hasFetchedInitialEnvelopes
-		if (!isInitialMount && this.envelopes.length > 0) {
+		if (this.mainStore.hasFetchedInitialEnvelopes) {
+			if (this.envelopes.length === 0) {
+				await this.loadEnvelopes()
+			}
 			return
 		}
 
-		const { databaseId } = this.mailbox
-		const { searchQuery } = this
 		await this.loadEnvelopes()
-		const isLoadCurrent = !this.isUnmounted && !this.error && this.mailbox.databaseId === databaseId && this.searchQuery === searchQuery
-		if (isLoadCurrent) {
-			logger.debug(`syncing folder ${this.mailbox.databaseId} (${this.searchQuery}) after mount`)
-			await this.sync(false)
-		}
-
-		if (!isInitialMount) {
-			return
-		}
+		logger.debug(`syncing folder ${this.mailbox.databaseId} (${this.searchQuery}) after mount`)
+		await this.sync(false)
 
 		await this.prefetchOtherMailboxes()
 
@@ -235,7 +228,7 @@ export default {
 	},
 
 	unmounted() {
-		this.isUnmounted = true
+		this.loadId++
 		this.bus.off('loadMore', this.onScroll)
 		this.bus.off('delete', this.onDelete)
 		this.bus.off('archive', this.onArchive)
@@ -269,6 +262,7 @@ export default {
 		},
 
 		async loadEnvelopes() {
+			const loadId = ++this.loadId
 			logger.debug(`Fetching envelopes for folder ${this.mailbox.databaseId} (${this.searchQuery})`, this.mailbox)
 			this.endReached = false
 			if (!this.syncedMailboxes.has(this.mailbox.databaseId + (this.searchQuery ?? ''))) {
@@ -290,12 +284,19 @@ export default {
 					query: this.searchQuery,
 					limit: this.initialPageSize,
 				})
+				if (loadId !== this.loadId) {
+					return
+				}
 
 				logger.debug(envelopes.length + ' envelopes fetched', { envelopes })
 
 				this.syncedMailboxes.add(this.mailbox.databaseId + (this.searchQuery ?? ''))
 				this.loadingEnvelopes = false
 			} catch (error) {
+				if (loadId !== this.loadId) {
+					logger.debug(`Ignoring the failed load of folder ${this.mailbox.databaseId}, a newer load replaced it`, { error })
+					return
+				}
 				await matchError(error, {
 					[MailboxLockedError.getName()]: async (error) => {
 						logger.info(`Mailbox ${this.mailbox.databaseId} (${this.searchQuery}) is locked`, { error })

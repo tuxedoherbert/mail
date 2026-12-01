@@ -112,7 +112,10 @@
 				{{ t('mail', 'This message has an attached invitation but the invitation dates are in the past') }}
 			</p>
 		</template>
-		<div v-if="!userIsAttendee" class="imip__actions imip__actions--hint">
+		<div v-if="!userIsAttendee && unrecognizedAddress" class="imip__actions imip__actions--hint">
+			{{ t('mail', 'This invitation was sent to {address}, which is not one of your calendar addresses. To respond, add the address to your personal settings and verify it.', { address: unrecognizedAddress }) }}
+		</div>
+		<div v-else-if="!userIsAttendee" class="imip__actions imip__actions--hint">
 			{{ t('mail', 'This message has an attached invitation but the invitation does not contain a participant that matches any configured mail account address') }}
 		</div>
 	</div>
@@ -215,6 +218,7 @@ export default {
 			currentUserPrincipalEmail: 'getCurrentUserPrincipalEmail',
 			clonedWriteableCalendars: 'getClonedWriteableCalendars',
 			currentUserPrincipal: 'getCurrentUserPrincipal',
+			accounts: 'getAccounts',
 		}),
 
 		/**
@@ -327,6 +331,20 @@ export default {
 				this.attachedVEvent,
 				this.currentUserPrincipal.calendarUserAddressSet?.length ? this.currentUserPrincipal.calendarUserAddressSet : [this.currentUserPrincipalEmail],
 			)
+		},
+
+		/**
+		 * A mail account address or alias the invitation was sent to that the calendar does not know.
+		 *
+		 * @return {string|undefined}
+		 */
+		unrecognizedAddress() {
+			const addresses = this.accounts
+				.filter((account) => !account.isUnified)
+				.flatMap((account) => [account.emailAddress, ...(account.aliases ?? []).map(({ alias }) => alias)])
+				.map((address) => `mailto:${address}`)
+			const attendee = findAttendee(this.attachedVEvent, addresses)
+			return attendee ? removeMailtoPrefix(attendee.email) : undefined
 		},
 
 		/**

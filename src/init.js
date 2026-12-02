@@ -106,6 +106,10 @@ export default function initAfterAppCreation() {
 		value: preferences['auto-mark-as-read'],
 	})
 
+	for (const key of ['horizontal-table-view', 'table-sender-width', 'table-date-width', 'table-row-separators', 'table-column-separators']) {
+		mainStore.savePreferenceMutation({ key, value: preferences[key] })
+	}
+
 	mainStore.setQuickActions(loadState('mail', 'quick-actions', []))
 
 	const accountSettings = loadState('mail', 'account-settings')

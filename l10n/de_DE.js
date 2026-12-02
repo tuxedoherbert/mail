@@ -1,6 +1,12 @@
 OC.L10N.register(
     "mail",
     {
+    "Table view" : "Tabellenansicht",
+    "Horizontal separators" : "Horizontale Trennlinien",
+    "Vertical separators" : "Vertikale Trennlinien",
+    "Sender column width" : "Breite der Absenderspalte",
+    "Date column width" : "Breite der Datumsspalte",
+    "Could not save preferences" : "Einstellungen konnten nicht gespeichert werden",
     "Embedded message %s" : "Eingebettete Nachricht %s",
     "Important mail" : "Wichtige E-Mail",
     "No message found yet" : "Keine Nachrichten gefunden",

@@ -3,7 +3,7 @@
   - SPDX-License-Identifier: AGPL-3.0-or-later
 -->
 <template>
-	<div>
+	<div :class="{ 'mail-table': tableView, 'mail-table-rows': tableView && rowSeparators, 'mail-table-columns': tableView && columnSeparators }" :style="tableView ? tableStyle : null">
 		<transition name="multiselect-header">
 			<div v-if="selectMode" key="multiselect-header" class="multiselect-header">
 				<div class="action-buttons">
@@ -116,6 +116,13 @@
 			</div>
 		</transition>
 
+		<div v-if="tableView" class="mail-table-header">
+			<span>{{ t('mail', 'Sender') }}</span>
+			<input type="range" min="100" max="500" :value="senderWidth" :aria-label="t('mail', 'Sender column width')" @input="resizeColumn('sender', $event)" @change="saveColumn('sender')" />
+			<span>{{ t('mail', 'Subject') }}</span>
+			<input type="range" min="80" max="240" :value="dateWidth" :aria-label="t('mail', 'Date column width')" @input="resizeColumn('date', $event)" @change="saveColumn('date')" />
+			<span>{{ t('mail', 'Date') }}</span>
+		</div>
 		<transition-group :name="listTransitionName">
 			<Envelope
 				v-for="(env, index) in sortedEnvelops"
@@ -277,6 +284,8 @@ export default {
 	data() {
 		return {
 			selection: [],
+			localSenderWidth: null,
+			localDateWidth: null,
 			showMoveModal: false,
 			showTagModal: false,
 			lastToggledIndex: undefined,
@@ -287,6 +296,24 @@ export default {
 
 	computed: {
 		...mapStores(useMainStore),
+		tableView() {
+			return this.mainStore.getPreference('layout-mode') === 'horizontal-split' && this.mainStore.getPreference('horizontal-table-view') === 'true'
+		},
+		rowSeparators() {
+			return this.mainStore.getPreference('table-row-separators', 'true') === 'true'
+		},
+		columnSeparators() {
+			return this.mainStore.getPreference('table-column-separators', 'false') === 'true'
+		},
+		senderWidth() {
+			return this.localSenderWidth ?? Math.max(100, Math.min(500, Number(this.mainStore.getPreference('table-sender-width', '260')) || 260))
+		},
+		dateWidth() {
+			return this.localDateWidth ?? Math.max(80, Math.min(240, Number(this.mainStore.getPreference('table-date-width', '120')) || 120))
+		},
+		tableStyle() {
+			return { '--mail-sender-width': this.senderWidth + 'px', '--mail-date-width': this.dateWidth + 'px' }
+		},
 		sortOrder() {
 			return this.mainStore.getPreference('sort-order', 'newest')
 		},
@@ -388,6 +415,22 @@ export default {
 	},
 
 	methods: {
+		resizeColumn(column, event) {
+			const value = Number(event.target.value)
+			if (column === 'sender') {
+				this.localSenderWidth = value
+			} else {
+				this.localDateWidth = value
+			}
+		},
+		async saveColumn(column) {
+			try {
+				await this.mainStore.savePreference({ key: 'table-' + column + '-width', value: String(column === 'sender' ? this.senderWidth : this.dateWidth) })
+			} catch (error) {
+				logger.error('Could not save column width', { error })
+				showError(t('mail', 'Could not save preferences'))
+			}
+		},
 		isEnvelopeSelected(idx) {
 			if (this.selection.length === 0) {
 				return false
@@ -688,5 +731,41 @@ div {
 
 :deep(.button-vue--text-only) {
 	padding: 0 !important;
+}
+
+.mail-table-header {
+	display: grid;
+	grid-template-columns: minmax(0, var(--mail-sender-width)) 24px minmax(0, 1fr) 24px var(--mail-date-width);
+	align-items: center;
+	padding-inline: 56px 8px;
+	font-weight: bold;
+}
+.mail-table-header input {
+	width: 24px;
+	cursor: col-resize;
+}
+.mail-table :deep(.list-item--one-line .list-item-content__name) {
+	flex: 0 0 var(--mail-sender-width);
+	max-width: 45%;
+}
+.mail-table :deep(.list-item--one-line .list-item-content__inner__details) {
+	flex: 0 0 var(--mail-date-width);
+	min-width: 0;
+}
+.mail-table :deep(.list-item--one-line .list-item-content__inner__main) {
+	flex: 1;
+	overflow: hidden;
+}
+.mail-table-rows :deep(.envelope) {
+	border-bottom: 1px solid var(--color-border);
+}
+.mail-table-columns :deep(.list-item--one-line .list-item-content__name),
+.mail-table-columns :deep(.list-item--one-line .list-item-content__inner__details) {
+	border-inline-start: 1px solid var(--color-border);
+}
+@media (max-width: 700px) {
+	.mail-table-header {
+		display: none;
+	}
 }
 </style>

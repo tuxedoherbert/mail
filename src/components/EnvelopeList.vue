@@ -118,9 +118,9 @@
 
 		<div v-if="tableView" class="mail-table-header">
 			<span>{{ t('mail', 'Sender') }}</span>
-			<input type="range" min="100" max="500" :value="senderWidth" :aria-label="t('mail', 'Sender column width')" @input="resizeColumn('sender', $event)" @change="saveColumn('sender')" />
+			<span class="mail-table-resizer" role="separator" tabindex="0" aria-orientation="vertical" :aria-label="t('mail', 'Sender column width')" :aria-valuenow="senderWidth" :aria-valuemin="100" :aria-valuemax="500" @pointerdown="startResize('sender', $event)" @pointermove="moveResize" @pointerup="endResize" @pointercancel="endResize" @keydown.left.prevent="keyboardResize('sender', -10)" @keydown.right.prevent="keyboardResize('sender', 10)" />
 			<span>{{ t('mail', 'Subject') }}</span>
-			<input type="range" min="80" max="240" :value="dateWidth" :aria-label="t('mail', 'Date column width')" @input="resizeColumn('date', $event)" @change="saveColumn('date')" />
+			<span class="mail-table-resizer" role="separator" tabindex="0" aria-orientation="vertical" :aria-label="t('mail', 'Date column width')" :aria-valuenow="dateWidth" :aria-valuemin="80" :aria-valuemax="240" @pointerdown="startResize('date', $event)" @pointermove="moveResize" @pointerup="endResize" @pointercancel="endResize" @keydown.left.prevent="keyboardResize('date', 10)" @keydown.right.prevent="keyboardResize('date', -10)" />
 			<span>{{ t('mail', 'Date') }}</span>
 		</div>
 		<transition-group :name="listTransitionName">
@@ -284,6 +284,7 @@ export default {
 	data() {
 		return {
 			selection: [],
+			resizeState: null,
 			localSenderWidth: null,
 			localDateWidth: null,
 			showMoveModal: false,
@@ -415,12 +416,32 @@ export default {
 	},
 
 	methods: {
-		resizeColumn(column, event) {
-			const value = Number(event.target.value)
+		startResize(column, event) {
+			if (event.button !== 0) return
+			event.preventDefault()
+			event.currentTarget.setPointerCapture(event.pointerId)
+			this.resizeState = { column, x: event.clientX, width: column === 'sender' ? this.senderWidth : this.dateWidth }
+		},
+		moveResize(event) {
+			if (!this.resizeState) return
+			const { column, x, width } = this.resizeState
+			this.resizeColumn(column, width + (event.clientX - x) * (column === 'sender' ? 1 : -1))
+		},
+		endResize() {
+			if (!this.resizeState) return
+			const { column } = this.resizeState
+			this.resizeState = null
+			this.saveColumn(column)
+		},
+		keyboardResize(column, delta) {
+			this.resizeColumn(column, (column === 'sender' ? this.senderWidth : this.dateWidth) + delta)
+			this.saveColumn(column)
+		},
+		resizeColumn(column, value) {
 			if (column === 'sender') {
-				this.localSenderWidth = value
+				this.localSenderWidth = Math.max(100, Math.min(500, value))
 			} else {
-				this.localDateWidth = value
+				this.localDateWidth = Math.max(80, Math.min(240, value))
 			}
 		},
 		async saveColumn(column) {
@@ -740,9 +761,15 @@ div {
 	padding-inline: 56px 8px;
 	font-weight: bold;
 }
-.mail-table-header input {
-	width: 24px;
+.mail-table-resizer {
+	width: 12px;
+	height: 28px;
 	cursor: col-resize;
+	touch-action: none;
+	border-inline-end: 2px solid var(--color-border);
+}
+.mail-table-resizer:hover, .mail-table-resizer:focus-visible {
+	border-color: var(--color-primary-element);
 }
 .mail-table :deep(.list-item--one-line .list-item-content__name) {
 	flex: 0 0 var(--mail-sender-width);

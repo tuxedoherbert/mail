@@ -17,13 +17,10 @@ use OCP\Migration\SimpleMigrationStep;
 /**
  * @psalm-api
  */
-class Version5100Date20260619101500 extends SimpleMigrationStep {
+class Version5130Date20261202103000 extends SimpleMigrationStep {
 
 	/**
-	 * @param IOutput $output
 	 * @param Closure(): ISchemaWrapper $schemaClosure
-	 * @param array $options
-	 * @return null|ISchemaWrapper
 	 */
 	#[\Override]
 	public function changeSchema(IOutput $output, Closure $schemaClosure, array $options): ?ISchemaWrapper {
@@ -39,6 +36,8 @@ class Version5100Date20260619101500 extends SimpleMigrationStep {
 			return null;
 		}
 
+		// tag_id drives the tag-filtered search in MessageMapper::findIdsByQuery; kept
+		// single-column because imap_message_id (1023 chars) is too wide to index alongside
 		$table->addIndex(['tag_id'], 'mail_msg_tags_tag_id_idx');
 
 		return $schema;

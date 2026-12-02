@@ -730,7 +730,7 @@ export default {
 		},
 
 		oneLineLayout() {
-			return this.overwriteOneLineMobile ? false : this.mainStore.getPreference('layout-mode', 'vertical-split') === 'no-split'
+			return this.overwriteOneLineMobile ? false : this.mainStore.getPreference('layout-mode', 'vertical-split') === 'no-split' || (!this.overwriteOneLineMobile && this.mainStore.getPreference('layout-mode') === 'horizontal-split' && this.mainStore.getPreference('horizontal-table-view') === 'true')
 		},
 
 		layoutMessageViewThreaded() {
@@ -738,7 +738,7 @@ export default {
 		},
 
 		compactMode() {
-			return this.mainStore.getPreference('compact-mode', 'false') === 'true'
+			return this.mainStore.getPreference('compact-mode', 'false') === 'true' || (!this.overwriteOneLineMobile && this.mainStore.getPreference('layout-mode') === 'horizontal-split' && this.mainStore.getPreference('horizontal-table-view') === 'true')
 		},
 
 		hasMultipleRecipients() {

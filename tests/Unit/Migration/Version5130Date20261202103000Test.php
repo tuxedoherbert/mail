@@ -10,6 +10,7 @@ declare(strict_types=1);
 namespace OCA\Mail\Tests\Unit\Migration;
 
 use ChristophWurst\Nextcloud\Testing\TestCase;
+use Doctrine\DBAL\Schema\Table as DBALTable;
 use OCA\Mail\Migration\Version5130Date20261202103000;
 use OCP\DB\ISchemaWrapper;
 use OCP\DB\Schema\ITable;
@@ -30,8 +31,18 @@ final class Version5130Date20261202103000Test extends TestCase {
 		$this->migration = new Version5130Date20261202103000();
 	}
 
+	/**
+	 * ITable only exists on Nextcloud 35+; older servers return a plain DBAL table
+	 */
+	private function createTableMock(): MockObject {
+		if (interface_exists(ITable::class)) {
+			return $this->createMock(ITable::class);
+		}
+		return $this->createMock(DBALTable::class);
+	}
+
 	public function testAddsTagIdIndex(): void {
-		$table = $this->createMock(ITable::class);
+		$table = $this->createTableMock();
 		$table->method('hasIndex')
 			->with('mail_msg_tags_tag_id_idx')
 			->willReturn(false);
@@ -49,7 +60,7 @@ final class Version5130Date20261202103000Test extends TestCase {
 	}
 
 	public function testSkipsExistingIndex(): void {
-		$table = $this->createMock(ITable::class);
+		$table = $this->createTableMock();
 		$table->method('hasIndex')
 			->with('mail_msg_tags_tag_id_idx')
 			->willReturn(true);

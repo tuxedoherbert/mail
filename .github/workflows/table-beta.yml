@@ -1,0 +1,38 @@
+name: Table beta package
+on:
+  push:
+    branches: [feature/horizontal-table-view-5.13]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: mbstring, intl, dom, curl, zip, gd, openssl, bcmath, gmp
+          tools: composer:v2
+      - run: npm ci
+      - run: npm run build
+      - run: composer install --no-dev --prefer-dist --no-interaction --optimize-autoloader
+      - run: php -l lib/Controller/PageController.php
+      - name: Package
+        run: |
+          mkdir -p /tmp/table-package/mail
+          rsync -a --exclude=.git --exclude=.github --exclude=node_modules --exclude=tests --exclude=vendor-bin --exclude=build --exclude=signature.json ./ /tmp/table-package/mail/
+          test -f /tmp/table-package/mail/appinfo/info.xml
+          test -f /tmp/table-package/mail/vendor/autoload.php
+          test -d /tmp/table-package/mail/js
+          tar -czf /tmp/mail-5.13.5-table-beta1.tar.gz -C /tmp/table-package mail
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mail-5.13.5-table-beta1
+          path: /tmp/mail-5.13.5-table-beta1.tar.gz
+          if-no-files-found: error

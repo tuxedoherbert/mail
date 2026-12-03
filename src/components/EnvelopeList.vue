@@ -129,6 +129,7 @@
 					@keydown.alt.left.prevent="moveColumn(column, -1)"
 					@keydown.alt.right.prevent="moveColumn(column, 1)">{{ columnLabels[column] }}</span>
 				<span v-if="column !== 'subject'" class="mail-table-resizer"
+					:class="{ 'mail-table-resizer--leading': index === 2 }"
 					:style="{ gridColumn: index + 1, justifySelf: index === 2 ? 'start' : 'end' }"
 					role="separator" tabindex="0" aria-orientation="vertical"
 					:aria-label="column === 'sender' ? t('mail', 'Sender column width') : t('mail', 'Date column width')"
@@ -879,7 +880,7 @@ div {
 }
 .mail-table-header > span:not(.mail-table-resizer) {
 	min-width: 0;
-	padding-inline-start: 8px;
+	padding-inline-start: 14px;
 	overflow: hidden;
 	text-overflow: ellipsis;
 }
@@ -892,6 +893,11 @@ div {
 	cursor: col-resize;
 	touch-action: none;
 	border-inline-end: 2px solid var(--color-border);
+}
+.mail-table-resizer--leading {
+	border-inline-end: 0;
+	border-inline-start: 2px solid var(--color-border);
+
 }
 .mail-table-resizer:hover, .mail-table-resizer:focus-visible {
 	border-color: var(--color-primary-element);
@@ -921,6 +927,26 @@ div {
 	margin: 0;
 	padding-inline-start: 8px;
 	overflow: hidden;
+}
+.mail-table :deep(.list-item--one-line .list-item-content__inner__details) {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) 2rem;
+	column-gap: 4px;
+	align-items: center;
+	padding-inline-end: 4px;
+}
+.mail-table :deep(.list-item--one-line .list-item-content__inner__details__details) {
+	grid-column: 1;
+	text-align: end;
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	font-variant-numeric: tabular-nums;
+}
+.mail-table :deep(.list-item--one-line .list-item-content__inner__details__extra) {
+	grid-column: 2;
+	justify-self: center;
+	min-width: 0;
 }
 .mail-table-rows :deep(.envelope) {
 	border-bottom: 1px solid var(--color-border);

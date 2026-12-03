@@ -58,6 +58,11 @@ class PreferencesController extends Controller {
 			throw new ClientException('key or value missing');
 		}
 
+		if ($key === 'table-column-order') {
+			if (!is_string($value) || !in_array($value, ['sender,subject,date', 'sender,date,subject', 'subject,sender,date', 'subject,date,sender', 'date,sender,subject', 'date,subject,sender'], true)) {
+				throw new ClientException('Invalid table column order');
+			}
+		}
 		if ($key === 'table-row-height-factor') {
 			if (!is_string($value) || !preg_match('/^(?:0\.[5-9]|[1234](?:\.[0-9])?|5(?:\.0)?)$/D', $value)) {
 				throw new ClientException('Invalid table row height');

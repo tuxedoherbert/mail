@@ -117,11 +117,29 @@
 		</transition>
 
 		<div v-if="tableView" class="mail-table-header">
-			<span>{{ t('mail', 'Sender') }}</span>
-			<span class="mail-table-resizer" role="separator" tabindex="0" aria-orientation="vertical" :aria-label="t('mail', 'Sender column width')" :aria-valuenow="senderWidth" :aria-valuemin="100" :aria-valuemax="500" @pointerdown="startResize('sender', $event)" @pointermove="moveResize" @pointerup="endResize" @pointercancel="endResize" @keydown.left.prevent="keyboardResize('sender', -10)" @keydown.right.prevent="keyboardResize('sender', 10)" />
-			<span>{{ t('mail', 'Subject') }}</span>
-			<span class="mail-table-resizer" role="separator" tabindex="0" aria-orientation="vertical" :aria-label="t('mail', 'Date column width')" :aria-valuenow="dateWidth" :aria-valuemin="80" :aria-valuemax="240" @pointerdown="startResize('date', $event)" @pointermove="moveResize" @pointerup="endResize" @pointercancel="endResize" @keydown.left.prevent="keyboardResize('date', 10)" @keydown.right.prevent="keyboardResize('date', -10)" />
-			<span>{{ t('mail', 'Date') }}</span>
+			<template v-for="(column, index) in columnOrder" :key="column">
+				<span class="mail-table-heading"
+					:class="{ 'mail-table-drop': dropColumn === column && dragColumn !== column }"
+					:style="{ gridColumn: index + 1, gridRow: 1 }"
+					draggable="true" tabindex="0"
+					@dragstart="startColumnDrag(column, $event)"
+					@dragover.prevent="dropColumn = column"
+					@drop.prevent="finishColumnDrag(column)"
+					@dragend="dragColumn = null; dropColumn = null"
+					@keydown.alt.left.prevent="moveColumn(column, -1)"
+					@keydown.alt.right.prevent="moveColumn(column, 1)">{{ columnLabels[column] }}</span>
+				<span v-if="column !== 'subject'" class="mail-table-resizer"
+					:style="{ gridColumn: index + 1, justifySelf: index === 2 ? 'start' : 'end' }"
+					role="separator" tabindex="0" aria-orientation="vertical"
+					:aria-label="column === 'sender' ? t('mail', 'Sender column width') : t('mail', 'Date column width')"
+					:aria-valuenow="column === 'sender' ? senderWidth : dateWidth"
+					:aria-valuemin="column === 'sender' ? 100 : 80"
+					:aria-valuemax="column === 'sender' ? 500 : 240"
+					@pointerdown="startResize(column, $event)"
+					@pointermove="moveResize" @pointerup="endResize" @pointercancel="endResize"
+					@keydown.left.prevent="keyboardResize(column, index === 2 ? 10 : -10)"
+					@keydown.right.prevent="keyboardResize(column, index === 2 ? -10 : 10)" />
+			</template>
 		</div>
 		<transition-group :name="listTransitionName">
 			<Envelope
@@ -285,6 +303,10 @@ export default {
 		return {
 			selection: [],
 			resizeState: null,
+			dragColumn: null,
+			dropColumn: null,
+			localColumnOrder: null,
+			columnOrderSaving: false,
 			localSenderWidth: null,
 			localDateWidth: null,
 			showMoveModal: false,
@@ -312,8 +334,15 @@ export default {
 		dateWidth() {
 			return this.localDateWidth ?? Math.max(80, Math.min(240, Number(this.mainStore.getPreference('table-date-width', '120')) || 120))
 		},
+		columnOrder() {
+			const order = this.localColumnOrder ?? this.mainStore.getPreference('table-column-order', 'sender,subject,date').split(',')
+			return order.length === 3 && new Set(order).size === 3 && order.every(column => ['sender', 'subject', 'date'].includes(column)) ? order : ['sender', 'subject', 'date']
+		},
+		columnLabels() {
+			return { sender: t('mail', 'Sender'), subject: t('mail', 'Subject'), date: t('mail', 'Date') }
+		},
 		tableStyle() {
-			return { '--mail-sender-width': this.senderWidth + 'px', '--mail-date-width': this.dateWidth + 'px', '--mail-row-height': String(Math.max(0.5, Math.min(5, Number(this.mainStore.getPreference('table-row-height-factor', '2.6')) || 2.6))) }
+			return { '--mail-table-areas': this.columnOrder.map(column => '"' + column + '"').join(' '), '--mail-table-tracks': this.columnOrder.map(column => ({ sender: 'minmax(0, min(var(--mail-sender-width), 45%))', subject: 'minmax(0, 1fr)', date: 'minmax(0, min(var(--mail-date-width), 35%))' })[column]).join(' '), '--mail-sender-position': this.columnOrder.indexOf('sender') + 1, '--mail-subject-position': this.columnOrder.indexOf('subject') + 1, '--mail-date-position': this.columnOrder.indexOf('date') + 1, '--mail-sender-border': this.columnOrder[0] === 'sender' ? '0px' : '1px', '--mail-subject-border': this.columnOrder[0] === 'subject' ? '0px' : '1px', '--mail-date-border': this.columnOrder[0] === 'date' ? '0px' : '1px', '--mail-sender-width': this.senderWidth + 'px', '--mail-date-width': this.dateWidth + 'px', '--mail-row-height': String(Math.max(0.5, Math.min(5, Number(this.mainStore.getPreference('table-row-height-factor', '2.6')) || 2.6))) }
 		},
 		sortOrder() {
 			return this.mainStore.getPreference('sort-order', 'newest')
@@ -416,6 +445,40 @@ export default {
 	},
 
 	methods: {
+		startColumnDrag(column, event) {
+			if (this.columnOrderSaving || this.resizeState) {
+				event.preventDefault()
+				return
+			}
+			this.dragColumn = column
+			event.dataTransfer.effectAllowed = 'move'
+			event.dataTransfer.setData('text/plain', column)
+		},
+		finishColumnDrag(target) {
+			const source = this.dragColumn
+			this.dragColumn = null
+			this.dropColumn = null
+			if (source && source !== target) this.moveColumn(source, this.columnOrder.indexOf(target) - this.columnOrder.indexOf(source))
+		},
+		async moveColumn(column, delta) {
+			if (this.columnOrderSaving) return
+			const order = [...this.columnOrder]
+			const from = order.indexOf(column)
+			const to = from + delta
+			if (from < 0 || to < 0 || to >= order.length) return
+			order.splice(from, 1)
+			order.splice(to, 0, column)
+			this.localColumnOrder = order
+			this.columnOrderSaving = true
+			try {
+				await this.mainStore.savePreference({ key: 'table-column-order', value: order.join(',') })
+			} catch (error) {
+				showError(t('mail', 'Could not save preferences'))
+			} finally {
+				this.localColumnOrder = null
+				this.columnOrderSaving = false
+			}
+		},
 		startResize(column, event) {
 			if (event.button !== 0) return
 			event.preventDefault()
@@ -789,8 +852,6 @@ div {
 	overflow: hidden;
 	text-overflow: ellipsis;
 }
-.mail-table-header > span:nth-child(3) { grid-column: 2; grid-row: 1; }
-.mail-table-header > span:nth-child(5) { grid-column: 3; grid-row: 1; }
 .mail-table-resizer {
 	grid-row: 1;
 	justify-self: end;
@@ -801,8 +862,6 @@ div {
 	touch-action: none;
 	border-inline-end: 2px solid var(--color-border);
 }
-.mail-table-resizer:nth-child(2) { grid-column: 1; }
-.mail-table-resizer:nth-child(4) { grid-column: 2; }
 .mail-table-resizer:hover, .mail-table-resizer:focus-visible {
 	border-color: var(--color-primary-element);
 }
@@ -831,10 +890,14 @@ div {
 .mail-table-rows :deep(.envelope) {
 	border-bottom: 1px solid var(--color-border);
 }
-.mail-table-columns :deep(.list-item--one-line .list-item-content__inner__main),
-.mail-table-columns :deep(.list-item--one-line .list-item-content__inner__details) {
-	border-inline-start: 1px solid var(--color-border);
-}
+ .mail-table-heading { cursor: grab; }
+.mail-table-drop { outline: 2px solid var(--color-primary-element); outline-offset: -2px; }
+.mail-table :deep(.list-item--one-line .list-item-content__name) { grid-column: var(--mail-sender-position); grid-row: 1; }
+.mail-table :deep(.list-item--one-line .list-item-content__inner__main) { grid-column: var(--mail-subject-position); grid-row: 1; }
+.mail-table :deep(.list-item--one-line .list-item-content__inner__details) { grid-column: var(--mail-date-position); grid-row: 1; }
+.mail-table-columns :deep(.list-item--one-line .list-item-content__name) { border-inline-start: var(--mail-sender-border) solid var(--color-border); }
+.mail-table-columns :deep(.list-item--one-line .list-item-content__inner__main) { border-inline-start: var(--mail-subject-border) solid var(--color-border); }
+.mail-table-columns :deep(.list-item--one-line .list-item-content__inner__details) { border-inline-start: var(--mail-date-border) solid var(--color-border); }
 @media (max-width: 700px) {
 	.mail-table-header {
 		display: none;

@@ -114,11 +114,11 @@
 						:disabled="hasLoadingState('table-column-separators')"
 						@update:modelValue="setTablePreference('table-column-separators', $event)" />
 					<label v-if="mainStore.getPreference('horizontal-table-view') === 'true'" class="table-row-height-setting">
-						{{ t('mail', 'Row height') }}: {{ tableRowHeight }} px
-						<input type="range" min="32" max="80" step="2"
+						{{ t('mail', 'Row height') }}: {{ tableRowHeight.toFixed(1) }}×
+						<input type="range" min="1.2" max="5" step="0.1"
 							:value="tableRowHeight"
-							:disabled="hasLoadingState('table-row-height')"
-							@change="setTablePreference('table-row-height', $event.target.value)" />
+							:disabled="hasLoadingState('table-row-height-factor')"
+							@change="setTablePreference('table-row-height-factor', $event.target.value)" />
 					</label>
 				</NcFormBox>
 
@@ -552,7 +552,7 @@ export default {
 		},
 
 		tableRowHeight() {
-			return Math.max(32, Math.min(80, Number(this.mainStore.getPreference('table-row-height', '40')) || 40))
+			return Math.max(1.2, Math.min(5, Number(this.mainStore.getPreference('table-row-height-factor', '2.6')) || 2.6))
 		},
 
 		compactMode: {

@@ -488,7 +488,7 @@ export default {
 		moveResize(event) {
 			if (!this.resizeState) return
 			const { column, x, width } = this.resizeState
-			this.resizeColumn(column, width + (event.clientX - x) * (column === 'sender' ? 1 : -1))
+			this.resizeColumn(column, width + (event.clientX - x) * (this.columnOrder.indexOf(column) === 2 ? -1 : 1) * (getComputedStyle(event.currentTarget).direction === 'rtl' ? -1 : 1))
 		},
 		endResize() {
 			if (!this.resizeState) return
@@ -869,8 +869,12 @@ div {
 	position: relative;
 }
 .mail-table :deep(.list-item--one-line .list-item-content) {
-	position: absolute;
-	inset-inline: calc(var(--mail-table-leading) - 4px - var(--default-grid-baseline)) calc(var(--mail-table-trailing) - 4px - var(--default-grid-baseline));
+	position: relative;
+	margin-inline-start: auto;
+	margin-inline-end: calc(var(--mail-table-trailing) - 4px - var(--default-grid-baseline));
+	flex: 0 0 calc(100% - var(--mail-table-leading) - var(--mail-table-trailing) + 8px + 2 * var(--default-grid-baseline));
+	inset-inline: auto;
+	/* shared grid starts after the fixed selection column */
 	padding: 0;
 }
 .mail-table :deep(.list-item--one-line .list-item-content__inner) {
@@ -890,7 +894,7 @@ div {
 .mail-table-rows :deep(.envelope) {
 	border-bottom: 1px solid var(--color-border);
 }
- .mail-table-heading { cursor: grab; }
+.mail-table-heading { cursor: grab; }
 .mail-table-drop { outline: 2px solid var(--color-primary-element); outline-offset: -2px; }
 .mail-table :deep(.list-item--one-line .list-item-content__name) { grid-column: var(--mail-sender-position); grid-row: 1; }
 .mail-table :deep(.list-item--one-line .list-item-content__inner__main) { grid-column: var(--mail-subject-position); grid-row: 1; }

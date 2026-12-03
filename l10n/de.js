@@ -2,6 +2,7 @@ OC.L10N.register(
     "mail",
     {
     "Table view" : "Tabellenansicht",
+    "Row height" : "Zeilenhöhe",
     "Horizontal separators" : "Horizontale Trennlinien",
     "Vertical separators" : "Vertikale Trennlinien",
     "Sender column width" : "Breite der Absenderspalte",

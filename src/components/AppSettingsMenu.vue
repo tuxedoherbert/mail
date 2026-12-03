@@ -113,6 +113,13 @@
 						:label="t('mail', 'Vertical separators')"
 						:disabled="hasLoadingState('table-column-separators')"
 						@update:modelValue="setTablePreference('table-column-separators', $event)" />
+					<label v-if="mainStore.getPreference('horizontal-table-view') === 'true'" class="table-row-height-setting">
+						{{ t('mail', 'Row height') }}: {{ tableRowHeight }} px
+						<input type="range" min="32" max="80" step="2"
+							:value="tableRowHeight"
+							:disabled="hasLoadingState('table-row-height')"
+							@change="setTablePreference('table-row-height', $event.target.value)" />
+					</label>
 				</NcFormBox>
 
 				<NcRadioGroup :model-value="sortOrder" :label="t('mail', 'Sorting')" @update:modelValue="onSortByDate">
@@ -544,6 +551,10 @@ export default {
 			},
 		},
 
+		tableRowHeight() {
+			return Math.max(32, Math.min(80, Number(this.mainStore.getPreference('table-row-height', '40')) || 40))
+		},
+
 		compactMode: {
 			get() {
 				return this.mainStore.getPreference('compact-mode', 'false') === 'true'
@@ -871,3 +882,15 @@ export default {
 	},
 }
 </script>
+
+<style scoped>
+.table-row-height-setting {
+	display: flex;
+	flex-direction: column;
+	gap: 4px;
+	padding: 8px;
+}
+.table-row-height-setting input {
+	width: 100%;
+}
+</style>

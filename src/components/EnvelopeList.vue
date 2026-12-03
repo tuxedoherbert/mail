@@ -313,7 +313,7 @@ export default {
 			return this.localDateWidth ?? Math.max(80, Math.min(240, Number(this.mainStore.getPreference('table-date-width', '120')) || 120))
 		},
 		tableStyle() {
-			return { '--mail-sender-width': this.senderWidth + 'px', '--mail-date-width': this.dateWidth + 'px', '--mail-row-height': Math.max(32, Math.min(80, Number(this.mainStore.getPreference('table-row-height', '40')) || 40)) + 'px' }
+			return { '--mail-sender-width': this.senderWidth + 'px', '--mail-date-width': this.dateWidth + 'px', '--mail-row-height': String(Math.max(1.2, Math.min(5, Number(this.mainStore.getPreference('table-row-height-factor', '2.6')) || 2.6))) }
 		},
 		sortOrder() {
 			return this.mainStore.getPreference('sort-order', 'newest')
@@ -757,13 +757,13 @@ div {
 }
 
 .mail-table :deep(.list-item--compact.list-item--one-line) {
-	min-height: var(--mail-row-height);
+	min-height: calc(var(--default-font-size, 1rem) * var(--mail-row-height));
 	padding-block: 0;
 	align-items: center;
 }
 .mail-table :deep(.list-item--compact.list-item--one-line .list-item__anchor) {
 	margin-block: 0;
-	min-height: var(--mail-row-height);
+	min-height: calc(var(--default-font-size, 1rem) * var(--mail-row-height));
 	align-items: center;
 }
 .mail-table-header {

@@ -242,6 +242,7 @@ class PageController extends Controller {
 			'index-context-chat' => $this->contextChatSettingsService->isIndexingEnabled($this->userId) ? 'true' : 'false',
 			'compact-mode' => $this->preferences->getPreference($this->userId, 'compact-mode', 'false'),
 			'horizontal-table-view' => $this->preferences->getPreference($this->userId, 'horizontal-table-view', 'false'),
+			'table-column-order' => $this->preferences->getPreference($this->userId, 'table-column-order', 'sender,subject,date'),
 			'table-sender-width' => $this->preferences->getPreference($this->userId, 'table-sender-width', '260'),
 			'table-row-height-factor' => $this->preferences->getPreference($this->userId, 'table-row-height-factor', '2.6'),
 			'table-date-width' => $this->preferences->getPreference($this->userId, 'table-date-width', '120'),

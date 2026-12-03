@@ -735,4 +735,37 @@ export default {
 .extra--hidden {
 	visibility: hidden;
 }
+
+/* Table-specific overrides live in the component owning these elements,
+ * so the original one-line flex layout cannot override the date grid. */
+:global(.mail-table) .list-item--compact.list-item--one-line .list-item-content__inner__details {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) 2rem;
+	grid-template-rows: auto;
+	justify-content: stretch;
+	align-items: center;
+	gap: 0;
+	padding-inline-end: 4px;
+
+	&__details {
+		grid-column: 1;
+		grid-row: 1;
+		width: 100%;
+		min-width: 0;
+		height: auto;
+		margin: 0 !important;
+		text-align: end;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		font-variant-numeric: tabular-nums;
+	}
+
+	&__extra {
+		grid-column: 2;
+		grid-row: 1;
+		justify-self: center;
+		margin: 0;
+		min-width: 0;
+	}
+}
 </style>

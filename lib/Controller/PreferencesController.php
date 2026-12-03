@@ -58,6 +58,12 @@ class PreferencesController extends Controller {
 			throw new ClientException('key or value missing');
 		}
 
+		if ($key === 'table-row-height') {
+			if (!is_string($value) || !preg_match('/^(?:3[2468]|[4567][02468]|80)$/D', $value)) {
+				throw new ClientException('Invalid table row height');
+			}
+		}
+
 		$newValue = $this->userPreference->setPreference($this->userId, $key, $value);
 
 		return new JSONResponse([

@@ -3,6 +3,7 @@ OC.L10N.register(
     {
     "Table view" : "Tabellenansicht",
     "Row height" : "Zeilenhöhe",
+    "Reset column order" : "Spaltenreihenfolge zurücksetzen",
     "Horizontal separators" : "Horizontale Trennlinien",
     "Vertical separators" : "Vertikale Trennlinien",
     "Sender column width" : "Breite der Absenderspalte",

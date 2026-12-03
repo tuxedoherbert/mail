@@ -243,7 +243,7 @@ class PageController extends Controller {
 			'compact-mode' => $this->preferences->getPreference($this->userId, 'compact-mode', 'false'),
 			'horizontal-table-view' => $this->preferences->getPreference($this->userId, 'horizontal-table-view', 'false'),
 			'table-sender-width' => $this->preferences->getPreference($this->userId, 'table-sender-width', '260'),
-			'table-row-height' => $this->preferences->getPreference($this->userId, 'table-row-height', '40'),
+			'table-row-height-factor' => $this->preferences->getPreference($this->userId, 'table-row-height-factor', '2.6'),
 			'table-date-width' => $this->preferences->getPreference($this->userId, 'table-date-width', '120'),
 			'table-row-separators' => $this->preferences->getPreference($this->userId, 'table-row-separators', 'true'),
 			'table-column-separators' => $this->preferences->getPreference($this->userId, 'table-column-separators', 'false'),

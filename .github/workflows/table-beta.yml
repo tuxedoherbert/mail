@@ -31,16 +31,16 @@ jobs:
           test -f /tmp/table-package/mail/appinfo/info.xml
           test -f /tmp/table-package/mail/vendor/autoload.php
           test -d /tmp/table-package/mail/js
-          tar -czf /tmp/mail-5.13.5-table-beta3.tar.gz -C /tmp/table-package mail
+          tar -czf /tmp/mail-5.13.5-table-beta4.tar.gz -C /tmp/table-package mail
       - name: Checksum
-        run: cd /tmp && sha256sum mail-5.13.5-table-beta3.tar.gz > mail-5.13.5-table-beta3.tar.gz.sha256
+        run: cd /tmp && sha256sum mail-5.13.5-table-beta4.tar.gz > mail-5.13.5-table-beta4.tar.gz.sha256
       - name: Publish prerelease
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create v5.13.5-table-beta3 /tmp/mail-5.13.5-table-beta3.tar.gz /tmp/mail-5.13.5-table-beta3.tar.gz.sha256 --target "$GITHUB_SHA" --prerelease --title "Mail 5.13.5 Table Beta 3" --notes "Test build with draggable column order, aligned grid and adjustable relative row height. Unsigned; intended for test instances."
+          gh release create v5.13.5-table-beta4 /tmp/mail-5.13.5-table-beta4.tar.gz /tmp/mail-5.13.5-table-beta4.tar.gz.sha256 --target "$GITHUB_SHA" --prerelease --title "Mail 5.13.5 Table Beta 4" --notes "Test build with compact row height fixes, draggable column order and aligned grid. Unsigned; intended for test instances."
       - uses: actions/upload-artifact@v4
         with:
-          name: mail-5.13.5-table-beta3
-          path: /tmp/mail-5.13.5-table-beta3.tar.gz
+          name: mail-5.13.5-table-beta4
+          path: /tmp/mail-5.13.5-table-beta4.tar.gz
           if-no-files-found: error

@@ -241,6 +241,11 @@ class PageController extends Controller {
 			'sort-favorites' => $this->preferences->getPreference($this->userId, 'sort-favorites', 'false'),
 			'index-context-chat' => $this->contextChatSettingsService->isIndexingEnabled($this->userId) ? 'true' : 'false',
 			'compact-mode' => $this->preferences->getPreference($this->userId, 'compact-mode', 'false'),
+			'horizontal-table-view' => $this->preferences->getPreference($this->userId, 'horizontal-table-view', 'false'),
+			'table-sender-width' => $this->preferences->getPreference($this->userId, 'table-sender-width', '260'),
+			'table-date-width' => $this->preferences->getPreference($this->userId, 'table-date-width', '120'),
+			'table-row-separators' => $this->preferences->getPreference($this->userId, 'table-row-separators', 'true'),
+			'table-column-separators' => $this->preferences->getPreference($this->userId, 'table-column-separators', 'false'),
 			'auto-mark-as-read' => $this->preferences->getPreference($this->userId, 'auto-mark-as-read', '3000'),
 		]);
 		$this->initialStateService->provideInitialState(

@@ -31,20 +31,20 @@ jobs:
           test -f /tmp/table-package/mail/appinfo/info.xml
           test -f /tmp/table-package/mail/vendor/autoload.php
           test -d /tmp/table-package/mail/js
-          tar -czf /tmp/mail-5.13.5-table-beta5.tar.gz -C /tmp/table-package mail
+          tar -czf /tmp/mail-5.13.5-table-beta6.tar.gz -C /tmp/table-package mail
       - name: Checksum
-        run: cd /tmp && sha256sum mail-5.13.5-table-beta5.tar.gz > mail-5.13.5-table-beta5.tar.gz.sha256
+        run: cd /tmp && sha256sum mail-5.13.5-table-beta6.tar.gz > mail-5.13.5-table-beta6.tar.gz.sha256
       - name: Publish prerelease
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          if gh release view v5.13.5-table-beta5 >/dev/null 2>&1; then
+          if gh release view v5.13.5-table-beta6 >/dev/null 2>&1; then
             echo "Release already exists; preserving published assets."
             exit 0
           fi
-          gh release create v5.13.5-table-beta5 /tmp/mail-5.13.5-table-beta5.tar.gz /tmp/mail-5.13.5-table-beta5.tar.gz.sha256 --target "$GITHUB_SHA" --prerelease --title "Mail 5.13.5 Table Beta 5" --notes "Test build with aligned date values, reserved unread indicator space and corrected resize handle. Unsigned; intended for test instances."
+          gh release create v5.13.5-table-beta6 /tmp/mail-5.13.5-table-beta6.tar.gz /tmp/mail-5.13.5-table-beta6.tar.gz.sha256 --target "$GITHUB_SHA" --prerelease --title "Mail 5.13.5 Table Beta 6" --notes "Test build with component-level date grid and explicit shared header geometry. Unsigned; intended for test instances."
       - uses: actions/upload-artifact@v4
         with:
-          name: mail-5.13.5-table-beta5
-          path: /tmp/mail-5.13.5-table-beta5.tar.gz
+          name: mail-5.13.5-table-beta6
+          path: /tmp/mail-5.13.5-table-beta6.tar.gz
           if-no-files-found: error

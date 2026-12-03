@@ -97,6 +97,24 @@
 						:disabled="hasLoadingState('compact-mode')" />
 				</NcFormBox>
 
+				<NcFormBox v-if="layoutMode === 'horizontal-split'">
+					<NcFormBoxSwitch
+						:model-value="mainStore.getPreference('horizontal-table-view', 'false') === 'true'"
+						:label="t('mail', 'Table view')"
+						:disabled="hasLoadingState('horizontal-table-view')"
+						@update:modelValue="setTablePreference('horizontal-table-view', $event)" />
+					<NcFormBoxSwitch
+						:model-value="mainStore.getPreference('table-row-separators', 'true') === 'true'"
+						:label="t('mail', 'Horizontal separators')"
+						:disabled="hasLoadingState('table-row-separators')"
+						@update:modelValue="setTablePreference('table-row-separators', $event)" />
+					<NcFormBoxSwitch
+						:model-value="mainStore.getPreference('table-column-separators', 'false') === 'true'"
+						:label="t('mail', 'Vertical separators')"
+						:disabled="hasLoadingState('table-column-separators')"
+						@update:modelValue="setTablePreference('table-column-separators', $event)" />
+				</NcFormBox>
+
 				<NcRadioGroup :model-value="sortOrder" :label="t('mail', 'Sorting')" @update:modelValue="onSortByDate">
 					<NcRadioGroupButton :label="t('mail', 'Newest first')" value="newest" :disabled="hasLoadingState('sort-order')" />
 					<NcRadioGroupButton :label="t('mail', 'Oldest first')" value="oldest" :disabled="hasLoadingState('sort-order')" />
@@ -614,6 +632,17 @@ export default {
 				Logger.error('Could not save preferences', { error })
 			} finally {
 				this.setLoadingState('layout-mode', false)
+			}
+		},
+
+		async setTablePreference(key, value) {
+			this.setLoadingState(key, true)
+			try {
+				await this.mainStore.savePreference({ key, value: String(value) })
+			} catch (error) {
+				Logger.error('Could not save preferences', { error })
+			} finally {
+				this.setLoadingState(key, false)
 			}
 		},
 

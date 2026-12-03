@@ -120,6 +120,7 @@
 							:disabled="hasLoadingState('table-row-height-factor')"
 							@change="setTablePreference('table-row-height-factor', $event.target.value)" />
 					</label>
+					<button v-if="mainStore.getPreference('horizontal-table-view') === 'true'" type="button" :disabled="hasLoadingState('table-column-order')" @click="setTablePreference('table-column-order', 'sender,subject,date')">{{ t('mail', 'Reset column order') }}</button>
 				</NcFormBox>
 
 				<NcRadioGroup :model-value="sortOrder" :label="t('mail', 'Sorting')" @update:modelValue="onSortByDate">

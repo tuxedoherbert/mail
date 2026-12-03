@@ -58,8 +58,8 @@ class PreferencesController extends Controller {
 			throw new ClientException('key or value missing');
 		}
 
-		if ($key === 'table-row-height') {
-			if (!is_string($value) || !preg_match('/^(?:3[2468]|[4567][02468]|80)$/D', $value)) {
+		if ($key === 'table-row-height-factor') {
+			if (!is_string($value) || !preg_match('/^(?:1\.[2-9]|[234](?:\.[0-9])?|5(?:\.0)?)$/D', $value)) {
 				throw new ClientException('Invalid table row height');
 			}
 		}

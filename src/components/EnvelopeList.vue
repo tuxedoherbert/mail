@@ -820,19 +820,50 @@ div {
 }
 
 .mail-table :deep(.list-item--compact.list-item--one-line) {
-	min-height: calc(var(--default-font-size, 1rem) * var(--mail-row-height));
+	min-height: var(--mail-effective-row-height);
 	padding-block: 0;
 	align-items: center;
 }
 .mail-table :deep(.list-item--compact.list-item--one-line .list-item__anchor) {
 	margin-block: 0;
-	min-height: calc(var(--default-font-size, 1rem) * var(--mail-row-height));
+	min-height: var(--mail-effective-row-height);
 	align-items: center;
 }
 .mail-table {
+	--mail-effective-row-height: max(calc(var(--default-font-size, 1rem) * var(--mail-row-height)), calc(var(--default-font-size, 1rem) * var(--default-line-height, 1.5)));
 	--mail-table-leading: 56px;
 	--mail-table-trailing: 8px;
 	--mail-table-tracks: minmax(0, min(var(--mail-sender-width), 45%)) minmax(0, 1fr) minmax(0, min(var(--mail-date-width), 35%));
+}
+.mail-table :deep(.list-item__wrapper:has(.list-item--compact.list-item--one-line)) {
+	padding-block: 0;
+}
+.mail-table :deep(.list-item--compact.list-item--one-line .hovering-status),
+.mail-table :deep(.list-item--compact.list-item--one-line .compact-checkbox-wrapper),
+.mail-table :deep(.list-item--compact.list-item--one-line .compact-checkbox),
+.mail-table :deep(.list-item--compact.list-item--one-line .compact-checkbox .checkbox-radio-switch__label) {
+	height: var(--mail-effective-row-height);
+	min-height: 0;
+	margin-block: 0;
+	padding-block: 0;
+	display: flex;
+	align-items: center;
+}
+.mail-table :deep(.list-item--compact.list-item--one-line .compact-checkbox .checkbox-radio-switch__content) {
+	min-height: 0;
+	margin-block: 0;
+	padding-block: 0;
+}
+.mail-table :deep(.list-item--compact.list-item--one-line .list-item__hoverable) {
+	height: var(--mail-effective-row-height);
+}
+.mail-table :deep(.list-item--compact.list-item--one-line .list-item__hoverable button) {
+	min-height: 0;
+	height: var(--mail-effective-row-height);
+	padding-block: 0;
+}
+.mail-table :deep(.list-item--compact.list-item--one-line .list-item__hoverable svg) {
+	max-height: var(--mail-effective-row-height);
 }
 .mail-table-header,
 .mail-table :deep(.list-item--one-line .list-item-content) {

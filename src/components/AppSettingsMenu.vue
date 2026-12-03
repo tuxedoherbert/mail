@@ -115,7 +115,7 @@
 						@update:modelValue="setTablePreference('table-column-separators', $event)" />
 					<label v-if="mainStore.getPreference('horizontal-table-view') === 'true'" class="table-row-height-setting">
 						{{ t('mail', 'Row height') }}: {{ tableRowHeight.toFixed(1) }}×
-						<input type="range" min="1.2" max="5" step="0.1"
+						<input type="range" min="0.5" max="5" step="0.1"
 							:value="tableRowHeight"
 							:disabled="hasLoadingState('table-row-height-factor')"
 							@change="setTablePreference('table-row-height-factor', $event.target.value)" />
@@ -552,7 +552,7 @@ export default {
 		},
 
 		tableRowHeight() {
-			return Math.max(1.2, Math.min(5, Number(this.mainStore.getPreference('table-row-height-factor', '2.6')) || 2.6))
+			return Math.max(0.5, Math.min(5, Number(this.mainStore.getPreference('table-row-height-factor', '2.6')) || 2.6))
 		},
 
 		compactMode: {

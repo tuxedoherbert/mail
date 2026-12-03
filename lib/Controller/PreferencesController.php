@@ -59,7 +59,7 @@ class PreferencesController extends Controller {
 		}
 
 		if ($key === 'table-row-height-factor') {
-			if (!is_string($value) || !preg_match('/^(?:1\.[2-9]|[234](?:\.[0-9])?|5(?:\.0)?)$/D', $value)) {
+			if (!is_string($value) || !preg_match('/^(?:0\.[5-9]|[1234](?:\.[0-9])?|5(?:\.0)?)$/D', $value)) {
 				throw new ClientException('Invalid table row height');
 			}
 		}

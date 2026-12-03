@@ -313,7 +313,7 @@ export default {
 			return this.localDateWidth ?? Math.max(80, Math.min(240, Number(this.mainStore.getPreference('table-date-width', '120')) || 120))
 		},
 		tableStyle() {
-			return { '--mail-sender-width': this.senderWidth + 'px', '--mail-date-width': this.dateWidth + 'px', '--mail-row-height': String(Math.max(1.2, Math.min(5, Number(this.mainStore.getPreference('table-row-height-factor', '2.6')) || 2.6))) }
+			return { '--mail-sender-width': this.senderWidth + 'px', '--mail-date-width': this.dateWidth + 'px', '--mail-row-height': String(Math.max(0.5, Math.min(5, Number(this.mainStore.getPreference('table-row-height-factor', '2.6')) || 2.6))) }
 		},
 		sortOrder() {
 			return this.mainStore.getPreference('sort-order', 'newest')
